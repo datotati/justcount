@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ka">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Smart Counter</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=BPG+Glaho&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        font-family: "Orbitron", "BPG Glaho", sans-serif;
+        overflow: hidden;
+        background: linear-gradient(135deg, #0f0f0f, #1a0033, #000);
+        background-size: 400% 400%;
+        animation: deepSpace 20s ease infinite;
+        color: #fff;
+      }
+
+      @keyframes deepSpace {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      #number {
+        font-size: clamp(80px, 15vw, 180px);
+        margin: 0 0 30px 0;
+        background: linear-gradient(
+          90deg,
+          #ff006e,
+          #ffbe0b,
+          #fb5607,
+          #8338ec,
+          #3a86ff
+        );
+        background-size: 200%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: rainbowFlow 8s linear infinite,
+          glowPulse 2s ease-in-out infinite alternate;
+        text-shadow: 0 0 30px rgba(255, 255, 255, 0.6);
+        transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      }
+
+      @keyframes rainbowFlow {
+        0% {
+          background-position: 0%;
+        }
+        100% {
+          background-position: 200%;
+        }
+      }
+
+      @keyframes glowPulse {
+        from {
+          text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+        to {
+          text-shadow: 0 0 50px rgba(255, 255, 255, 0.9);
+        }
+      }
+
+      #number.animate {
+        transform: scale(1.5) rotate(5deg);
+      }
+
+      #message {
+        font-size: clamp(24px, 5vw, 48px);
+        margin-top: 20px;
+        opacity: 0;
+        transition: opacity 1s ease;
+        color: #ff006e;
+        text-shadow: 0 0 15px #ff006e;
+      }
+
+      #message.visible {
+        opacity: 1;
+      }
+
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        justify-content: center;
+        margin: 20px 0;
+      }
+
+      button {
+        font-family: inherit;
+        font-size: 18px;
+        padding: 16px 32px;
+        border: none;
+        border-radius: 16px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        min-width: 140px;
+      }
+
+      button:hover {
+        transform: translateY(-6px) scale(1.08);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.6);
+      }
+
+      button:active {
+        transform: translateY(2px);
+      }
+
+      .increment {
+        background: linear-gradient(45deg, #00ff88, #00cc66);
+        color: #000;
+      }
+      .decrement {
+        background: linear-gradient(45deg, #ff3366, #cc0033);
+        color: #fff;
+      }
+      .toggle {
+        background: linear-gradient(45deg, #3366ff, #0033cc);
+        color: #fff;
+      }
+      .reset {
+        background: linear-gradient(45deg, #ffaa00, #cc7700);
+        color: #fff;
+      }
+
+      #speedControl {
+        margin-top: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #ccc;
+        font-size: 16px;
+      }
+
+      input[type="range"] {
+        width: 220px;
+        accent-color: #ff006e;
+      }
+
+      canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: -1;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="particles"></canvas>
+    <div id="number">0</div>
+    <div id="message"></div>
+
+    <div class="buttons">
+      <button class="increment" onclick="increment()">+1</button>
+      <button class="decrement" onclick="decrement()">-1</button>
+      <button class="toggle" id="toggleBtn" onclick="toggleAuto()">
+        პაუზა
+      </button>
+      <button class="reset" onclick="resetCounter()">რესეტი</button>
+    </div>
+
+    <div id="speedControl">
+      <label for="speed">სიჩქარე (მწ):</label>
+      <input
+        type="range"
+        id="speed"
+        min="50"
+        max="2000"
+        step="50"
+        value="500"
+      />
+      <span id="speedValue">500</span> მწ
+    </div>
+
+    <audio id="tickSound" preload="auto">
+      <source
+        src="https://freesound.org/data/previews/341/341695_6246544-lq.mp3"
+        type="audio/mpeg"
+      />
+    </audio>
+
+    <script>
+      const numberEl = document.getElementById("number");
+      const messageEl = document.getElementById("message");
+      const toggleBtn = document.getElementById("toggleBtn");
+      const speedInput = document.getElementById("speed");
+      const speedValue = document.getElementById("speedValue");
+      const tickSound = document.getElementById("tickSound");
+      const canvas = document.getElementById("particles");
+      const ctx = canvas.getContext("2d");
+
+      let count = Number(localStorage.getItem("finalBossCounter")) || 0;
+      let running = true;
+      let interval = Number(speedInput.value);
+      let maxReached = false;
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      const particles = [];
+      function createParticles(x, y, intense = false) {
+        const count = intense ? 40 : 20;
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * (intense ? 10 : 6),
+            vy: (Math.random() - 0.5) * (intense ? 10 : 6) - 2,
+            alpha: 1,
+            size: Math.random() * (intense ? 8 : 5) + 3,
+            color: `hsl(${Math.random() * 360}, 100%, 60%)`,
+          });
+        }
+      }
+
+      function updateParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.15; // gravity
+          p.alpha -= 0.015;
+
+          if (p.alpha <= 0 || p.y > canvas.height) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(updateParticles);
+      }
+      updateParticles();
+
+      function updateUI(intense = false) {
+        numberEl.textContent = count.toLocaleString("en-US");
+        numberEl.classList.add("animate");
+        setTimeout(() => numberEl.classList.remove("animate"), 400);
+
+        localStorage.setItem("finalBossCounter", count);
+
+        tickSound.currentTime = 0;
+        tickSound.play().catch(() => {});
+
+        createParticles(window.innerWidth / 2, window.innerHeight / 2, intense);
+
+        if (count >= 1000000 && !maxReached) {
+          maxReached = true;
+          messageEl.textContent =
+            "მეტი აღარ შემიძლია... ეს არის ჩემი მაქსიმუმი!";
+          messageEl.classList.add("visible");
+          running = false;
+          toggleBtn.textContent = "დასრულდა";
+          toggleBtn.disabled = true;
+          createParticles(window.innerWidth / 2, window.innerHeight / 2, true);
+        }
+      }
+
+      function increment() {
+        if (maxReached) return;
+        count++;
+        updateUI();
+      }
+
+      function decrement() {
+        if (maxReached || count <= 0) return;
+        count--;
+        updateUI();
+      }
+
+      function toggleAuto() {
+        if (maxReached) return;
+        running = !running;
+        toggleBtn.textContent = running ? "პაუზა" : "გაგრძელება";
+      }
+
+      function resetCounter() {
+        if (confirm("ნამდვილად გინდა რესეტი?")) {
+          count = 0;
+          maxReached = false;
+          messageEl.classList.remove("visible");
+          toggleBtn.textContent = "პაუზა";
+          toggleBtn.disabled = false;
+          updateUI();
+        }
+      }
+
+      speedInput.addEventListener("input", () => {
+        interval = Number(speedInput.value);
+        speedValue.textContent = interval;
+      });
+
+      function autoIncrement() {
+        if (running && !maxReached) {
+          count++;
+          updateUI(count >= 1000000);
+        }
+        setTimeout(autoIncrement, interval);
+      }
+
+      updateUI();
+      autoIncrement();
+    </script>
+  </body>
+</html>
